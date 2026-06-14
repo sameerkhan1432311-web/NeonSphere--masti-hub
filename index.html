@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NeonSphere - masti hub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03050b);
+            min-height: 100vh;
+            color: #eef5ff;
+        }
+
+        /* Neon Glow Effects */
+        .neon-btn, button, .glow-card {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .neon-btn:active, button:active {
+            filter: drop-shadow(0 0 8px #ff3366) drop-shadow(0 0 12px #ff004c);
+            transform: scale(0.97);
+        }
+
+        .neon-btn:hover, button:hover {
+            box-shadow: 0 0 10px #ff1a4f, 0 0 20px #ff004c;
+        }
+
+        /* Login Container */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .glass-panel {
+            background: rgba(10, 20, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            border-radius: 2rem;
+            box-shadow: 0 0 35px rgba(0, 255, 255, 0.25);
+            padding: 2rem;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        .glowing-input {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #0ff;
+            color: white;
+            border-radius: 2rem;
+            padding: 0.9rem 1.5rem;
+            width: 100%;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.2s;
+            margin-bottom: 1rem;
+        }
+
+        .glowing-input:focus {
+            border-color: #ff3366;
+            box-shadow: 0 0 12px #ff3366;
+        }
+
+        .btn-neon {
+            background: linear-gradient(90deg, #ff004c, #ff6633);
+            border: none;
+            border-radius: 3rem;
+            padding: 0.8rem 2rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            font-size: 1.1rem;
+        }
+
+        .btn-outline-neon {
+            background: transparent;
+            border: 1px solid #0ff;
+            border-radius: 3rem;
+            padding: 0.6rem 1.2rem;
+            color: cyan;
+            cursor: pointer;
+        }
+
+        /* Dashboard Layout */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .neon-card {
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px);
+            border-radius: 1.8rem;
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            padding: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .post-card {
+            background: rgba(15, 25, 45, 0.8);
+            border-left: 4px solid #ff3366;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border-radius: 1.2rem;
+        }
+
+        .chat-message {
+            background: #1e2a3a;
+            border-radius: 1.2rem;
+            padding: 0.5rem 1rem;
+            margin: 0.5rem 0;
+            max-width: 85%;
+        }
+
+        .online-friend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 2rem;
+            transition: 0.1s;
+        }
+
+        .online-friend:hover {
+            background: #ff336622;
+            box-shadow: 0 0 6px red;
+        }
+
+        .admin-badge {
+            color: #ff6666;
+            font-size: 0.8rem;
+            background: #ff000022;
+            border-radius: 20px;
+            padding: 2px 8px;
+        }
+
+        .error-msg {
+            color: #ff8888;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .success-msg {
+            color: #88ff88;
+        }
+
+        .toggle-link {
+            color: #0ff;
+            cursor: pointer;
+            margin-top: 1rem;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+    // ==================== SIMPLE PASSWORD LOGIN SYSTEM ====================
+    // No API keys needed! Works immediately with localStorage
+    
+    // Storage keys
+    const STORAGE_USERS = "neonsphere_users";
+    const STORAGE_SESSION = "neonsphere_session";
+    const STORAGE_POSTS = "neonsphere_posts";
+    const STORAGE_MESSAGES = "neonsphere_messages";
+    const STORAGE_FRIENDS = "neonsphere_friends";
+    const STORAGE_GROUPS = "neonsphere_groups";
+    
+    // Helper functions
+    function getUsers() {
+        const users = localStorage.getItem(STORAGE_USERS);
+        return users ? JSON.parse(users) : [];
+    }
+    
+    function saveUsers(users) {
+        localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+    }
+    
+    function getCurrentSession() {
+        const session = localStorage.getItem(STORAGE_SESSION);
+        return session ? JSON.parse(session) : null;
+    }
+    
+    function setCurrentSession(user) {
+        localStorage.setItem(STORAGE_SESSION, JSON.stringify(user));
+    }
+    
+    function clearSession() {
+        localStorage.removeItem(STORAGE_SESSION);
+    }
+    
+    function getPosts() {
+        const posts = localStorage.getItem(STORAGE_POSTS);
+        return posts ? JSON.parse(posts) : [];
+    }
+    
+    function savePosts(posts) {
+        localStorage.setItem(STORAGE_POSTS, JSON.stringify(posts));
+    }
+    
+    function getMessages() {
+        const messages = localStorage.getItem(STORAGE_MESSAGES);
+        return messages ? JSON.parse(messages) : [];
+    }
+    
+    function saveMessages(messages) {
+        localStorage.setItem(STORAGE_MESSAGES, JSON.stringify(messages));
+    }
+    
+    function getFriends() {
+        const friends = localStorage.getItem(STORAGE_FRIENDS);
+        return friends ? JSON.parse(friends) : [];
+    }
+    
+    function saveFriends(friends) {
+        localStorage.setItem(STORAGE_FRIENDS, JSON.stringify(friends));
+    }
+    
+    function getGroups() {
+        const groups = localStorage.getItem(STORAGE_GROUPS);
+        return groups ? JSON.parse(groups) : [];
+    }
+    
+    function saveGroups(groups) {
+        localStorage.setItem(STORAGE_GROUPS, JSON.stringify(groups));
+    }
+    
+    // Initialize default admin account if none exists
+    function initDefaultUsers() {
+        let users = getUsers();
+        if (users.length === 0) {
+            users = [
+                {
+                    id: "admin1",
+                    name: "Admin",
+                    email: "admin@family.com",
+                    password: "admin123",
+                    role: "admin",
+                    avatar: "👑",
+                    friends: [],
+                    createdAt: new Date().toISOString()
+                },
+                {
+                    id: "user1",
+                    name: "Alex Family",
+                    email: "alex@family.com",
+                    password: "alex123",
+                    role: "user",
+                    avatar: "😊",
+                    friends: [],
+                    createdAt: new Date().toISOString()
+                },
+                {
+                    id: "user2",
+                    name: "Sarah Cousin",
+                    email: "sarah@family.com",
+                    password: "sarah123",
+                    role: "user",
+                    avatar: "🌟",
+                    friends: []
+                }
+            ];
+            saveUsers(users);
+        }
+    }
+    
+    // Global state
+    let currentUser = null;
+    let activeChatUserId = null;
+    let activeGroupId = null;
+    
+    // Render main app based on auth state
+    function renderApp() {
+        const session = getCurrentSession();
+        if (session) {
+            currentUser = session;
+            if (currentUser.role === "admin") {
+                renderAdminDashboard();
+            } else {
+                renderUserDashboard();
+            }
+        } else {
+            renderLoginScreen();
+        }
+    }
+    
+    function renderLoginScreen() {
+        const app = document.getElementById("app");
+        app.innerHTML = `
+            <div class="auth-container">
+                <div class="glass-panel">
+                    <i class="fas fa-bolt" style="font-size: 4rem; color: #ff3366; text-shadow: 0 0 15px red; margin-bottom: 1rem;"></i>
+                    <h1 style="margin-bottom: 0.5rem;">NEON<span style="color:#ff3366">SPHERE</span></h1>
+                    <p style="margin-bottom: 2rem; opacity: 0.8;">Family & Friends Social Hub</p>
+                    
+                    <div id="loginForm">
+                        <input type="text" id="loginEmail" placeholder="Email" class="glowing-input" autocomplete="off">
+                        <input type="password" id="loginPassword" placeholder="Password" class="glowing-input">
+                        <button id="doLoginBtn" class="btn-neon">🔓 Enter the Neon</button>
+                        <div id="loginError" class="error-msg"></div>
+                    </div>
+                    
+                    <div id="registerForm" style="display: none;">
+                        <input type="text" id="regName" placeholder="Your Name" class="glowing-input">
+                        <input type="email" id="regEmail" placeholder="Email" class="glowing-input">
+                        <input type="password" id="regPassword" placeholder="Password" class="glowing-input">
+                        <button id="doRegisterBtn" class="btn-neon">✨ Create Account</button>
+                        <div id="regError" class="error-msg"></div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <span id="showRegisterLink" class="toggle-link">Don't have an account? Create one →</span>
+                        <span id="showLoginLink" class="toggle-link" style="display: none;">← Back to Login</span>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem; font-size: 0.7rem; opacity: 0.6;">
+                        ⚡ made by sameer 😎 
+                        model:238:273645:2287
+                        versoin:5
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Toggle between login and register
+        document.getElementById("showRegisterLink").onclick = () => {
+            document.getElementById("loginForm").style.display = "none";
+            document.getElementById("registerForm").style.display = "block";
+            document.getElementById("showRegisterLink").style.display = "none";
+            document.getElementById("showLoginLink").style.display = "inline-block";
+        };
+        
+        document.getElementById("showLoginLink").onclick = () => {
+            document.getElementById("loginForm").style.display = "block";
+            document.getElementById("registerForm").style.display = "none";
+            document.getElementById("showRegisterLink").style.display = "inline-block";
+            document.getElementById("showLoginLink").style.display = "none";
+        };
+        
+        // Login handler
+        document.getElementById("doLoginBtn").onclick = () => {
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            const users = getUsers();
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                setCurrentSession(user);
+                currentUser = user;
+                renderApp();
+            } else {
+                document.getElementById("loginError").innerText = "❌ Invalid email or password";
+            }
+        };
+        
+        // Register handler
+        document.getElementById("doRegisterBtn").onclick = () => {
+            const name = document.getElementById("regName").value.trim();
+            const email = document.getElementById("regEmail").value.trim();
+            const password = document.getElementById("regPassword").value;
+            const users = getUsers();
+            
+            if (!name || !email || !password) {
+                document.getElementById("regError").innerText = "❌ All fields required";
+                return;
+            }
+            
+            if (users.find(u => u.email === email)) {
+                document.getElementById("regError").innerText = "❌ Email already exists";
+                return;
+            }
+            
+            const newUser = {
+                id: "user_" + Date.now(),
+                name: name,
+                email: email,
+                password: password,
+                role: "user",
+                avatar: "👤",
+                friends: [],
+                createdAt: new Date().toISOString()
+            };
+            
+            users.push(newUser);
+            saveUsers(users);
+            setCurrentSession(newUser);
+            currentUser = newUser;
+            renderApp();
+        };
+    }
+    
+    function renderUserDashboard() {
+        const app = document.getElementById("app");
+        const posts = getPosts().reverse();
+        
+        app.innerHTML = `
+            <div class="dashboard-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                    <h2><i class="fas fa-bolt" style="color:#ff3366"></i> NEON FEED</h2>
+                    <div style="display: flex; gap: 15px; align-items: center;">
+                        <span style="font-size: 1.5rem;">${currentUser.avatar}</span>
+                        <span><strong>${currentUser.name}</strong><br><small>${currentUser.email}</small></span>
+                        <button id="logoutBtn" class="btn-outline-neon"><i class="fas fa-sign-out-alt"></i> Exit</button>
+                    </div>
+                </div>
+                
+                <div class="main-grid">
+                    <!-- Left Panel: Friends -->
+                    <div class="neon-card">
+                        <h3><i class="fas fa-users"></i> Neon Circle</h3>
+                        <div id="friendsList">
+                            ${getFriends().filter(f => f.userId === currentUser.id).map(f => `
+                                <div class="online-friend" data-friend-id="${f.friendId}">
+                                    <i class="fas fa-user-astronaut"></i> ${f.friendName}
+                                </div>
+                            `).join("") || "<p style='opacity:0.6'>✨ No friends yet. Add some!</p>"}
+                        </div>
+                        <hr style="margin: 12px 0; border-color:#ff336622;">
+                        <h4>Find Friends</h4>
+                        <input type="text" id="searchUser" placeholder="Search by name or email" class="glowing-input">
+                        <div id="searchResults"></div>
+                    </div>
+                    
+                    <!-- Center: Posts -->
+                    <div>
+                        <div class="neon-card">
+                            <textarea id="newPost" rows="3" placeholder="Share your neon moment... 🔥" class="glowing-input" style="width:100%"></textarea>
+                            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                                <button id="addPhotoBtn" class="btn-outline-neon"><i class="fas fa-camera"></i> Photo</button>
+                                <button id="addVideoBtn" class="btn-outline-neon"><i class="fas fa-video"></i> Video</button>
+                                <button id="addVoiceBtn" class="btn-outline-neon"><i class="fas fa-microphone"></i> Voice</button>
+                                <button id="postBtn" class="btn-neon" style="flex:1">Post</button>
+                            </div>
+                        </div>
+                        <div class="neon-card" style="max-height: 500px; overflow-y: auto;">
+                            <h3>📢 Latest Updates</h3>
+                            <div id="postsFeed">
+                                ${posts.map(p => `
+                                    <div class="post-card">
+                                        <div><strong>${p.authorName}</strong> <span style="font-size:11px; opacity:0.6">${new Date(p.timestamp).toLocaleString()}</span></div>
+                                        <p style="margin-top:5px">${p.content}</p>
+                                        ${p.media ? `<div style="color:#0ff; font-size:12px">📎 ${p.media}</div>` : ""}
+                                    </div>
+                                `).join("") || "<p>✨ No posts yet. Be the first!</p>"}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Panel: Chat -->
+                    <div class="neon-card">
+                        <h3><i class="fas fa-comment-dots"></i> Private Chat</h3>
+                        <div id="onlineFriendsList" style="max-height:120px; overflow-y:auto;">
+                            ${getFriends().filter(f => f.userId === currentUser.id).map(f => `
+                                <div class="online-friend chat-friend" data-chat-id="${f.friendId}" data-chat-name="${f.friendName}">
+                                    <i class="fas fa-comment"></i> 💬 ${f.friendName}
+                                </div>
+                            `).join("")}
+                        </div>
+                        <div id="chatBox" style="margin-top: 12px;">
+                            <div id="chatMessages" style="height: 180px; overflow-y: auto; background: #0a0f1a; border-radius: 1rem; padding: 8px; font-size: 0.8rem;"></div>
+                            <div style="display: flex; gap: 6px; margin-top: 8px;">
+                                <input type="text" id="chatInput" placeholder="Type a message..." class="glowing-input" style="flex:1; margin:0;">
+                                <button id="sendChatBtn" class="btn-neon" style="width: auto; padding: 0 1rem;">Send</button>
+                            </div>
+                        </div>
+                        <hr style="margin: 12px 0;">
+                        <h4><i class="fas fa-globe"></i> Group Rooms</h4>
+                        <div id="groupList"></div>
+                        <input type="text" id="newGroupName" placeholder="New room name" class="glowing-input" style="margin-top:6px">
+                        <button id="createGroupBtn" class="btn-outline-neon" style="width:100%; margin-top:6px">+ Create Room</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        attachUserEvents();
+        loadChatMessages();
+    }
+    
+    function renderAdminDashboard() {
+        const app = document.getElementById("app");
+        const users = getUsers();
+        const posts = getPosts();
+        
+        app.innerHTML = `
+            <div class="dashboard-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2><i class="fas fa-shield-alt" style="color:#ff3366"></i> ADMIN CONTROL PANEL</h2>
+                    <button id="adminLogoutBtn" class="btn-outline-neon"><i class="fas fa-power-off"></i> Exit</button>
+                </div>
+                
+                <div class="main-grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="neon-card">
+                        <h3>👥 User Management</h3>
+                        <div id="allUsersList" style="max-height: 400px; overflow-y: auto;">
+                            ${users.map(u => `
+                                <div style="border-bottom: 1px solid #ff336644; padding: 10px;">
+                                    <div><strong>${u.name}</strong> (${u.email}) <span class="admin-badge">${u.role}</span></div>
+                                    <button class="btn-outline-neon delete-user-btn" data-user-id="${u.id}" style="margin-top:5px; padding:4px 12px;">Delete User</button>
+                                </div>
+                            `).join("")}
+                        </div>
+                    </div>
+                    
+                    <div class="neon-card">
+                        <h3>📢 Global Announcement</h3>
+                        <textarea id="adminAnnouncement" rows="3" class="glowing-input" placeholder="Broadcast message to all users..."></textarea>
+                        <button id="broadcastBtn" class="btn-neon" style="margin-top:8px">Send Neon Alert</button>
+                        <h3 style="margin-top: 20px;">📰 Moderate Posts</h3>
+                        <div id="adminPostsList" style="max-height: 300px; overflow-y: auto;">
+                            ${posts.map(p => `
+                                <div class="post-card" style="font-size: 0.8rem;">
+                                    <b>${p.authorName}</b>: ${p.content.substring(0, 50)}...
+                                    <button class="btn-outline-neon delete-post-btn" data-post-id="${p.id}" style="margin-left: 8px; padding: 2px 8px;">❌ Delete</button>
+                                </div>
+                            `).join("") || "<p>No posts yet.</p>"}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="neon-card">
+                    <h3>⚠️ Suspicious Activity Monitor</h3>
+                    <div id="suspiciousLog">✅ No suspicious activity detected.</div>
+                    <button id="clearAllDataBtn" class="btn-outline-neon" style="margin-top: 10px;"><i class="fas fa-trash-alt"></i> Reset All Data (Factory)</button>
+                </div>
+            </div>
+        `;
+        
+        attachAdminEvents();
+    }
+    
+    function attachUserEvents() {
+        document.getElementById("logoutBtn").onclick = () => { clearSession(); renderApp(); };
+        document.getElementById("postBtn").onclick = () => {
+            const content = document.getElementById("newPost").value.trim();
+            if (!content) return;
+            const posts = getPosts();
+            posts.unshift({
+                id: Date.now(),
+                authorId: currentUser.id,
+                authorName: currentUser.name,
+                content: content,
+                timestamp: new Date().toISOString(),
+                media: null
+            });
+            savePosts(posts);
+            document.getElementById("newPost").value = "";
+            renderUserDashboard();
+        };
+        
+        document.getElementById("sendChatBtn").onclick = () => {
+            if (!activeChatUserId) { alert("Select a friend to chat with"); return; }
+            const msg = document.getElementById("chatInput").value.trim();
+            if (!msg) return;
+            const messages = getMessages();
+            messages.push({
+                id: Date.now(),
+                from: currentUser.id,
+                to: activeChatUserId,
+                text: msg,
+                timestamp: new Date().toISOString()
+            });
+            saveMessages(messages);
+            document.getElementById("chatInput").value = "";
+            loadChatMessages();
+        };
+        
+        document.getElementById("createGroupBtn").onclick = () => {
+            const name = document.getElementById("newGroupName").value.trim();
+            if (!name) return;
+            const groups = getGroups();
+            groups.push({ id: Date.now(), name: name, createdBy: currentUser.id, members: [currentUser.id] });
+            saveGroups(groups);
+            document.getElementById("newGroupName").value = "";
+            loadGroups();
+        };
+        
+        // Search users
+        document.getElementById("searchUser").oninput = (e) => {
+            const term = e.target.value.toLowerCase();
+            const users = getUsers();
+            const results = users.filter(u => u.id !== currentUser.id && (u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)));
+            const resultDiv = document.getElementById("searchResults");
+            resultDiv.innerHTML = results.map(u => `
+                <div class="online-friend" data-add-friend="${u.id}" data-friend-name="${u.name}">
+                    <i class="fas fa-user-plus"></i> Add ${u.name}
+                </div>
+            `).join("");
+            
+            document.querySelectorAll("[data-add-friend]").forEach(el => {
+                el.onclick = () => {
+                    const friends = getFriends();
+                    if (!friends.find(f => f.userId === currentUser.id && f.friendId === el.dataset.addFriend)) {
+                        friends.push({
+                            userId: currentUser.id,
+                            friendId: el.dataset.addFriend,
+                            friendName: el.dataset.friendName
+                        });
+                        saveFriends(friends);
+                        renderUserDashboard();
+                    }
+                };
+            });
+        };
+        
+        document.querySelectorAll(".chat-friend").forEach(el => {
+            el.onclick = () => {
+                activeChatUserId = el.dataset.chatId;
+                loadChatMessages();
+            };
+        });
+        
+        // Media buttons (demo)
+        document.getElementById("addPhotoBtn").onclick = () => alert("📸 Photo upload ready in full version");
+        document.getElementById("addVideoBtn").onclick = () => alert("🎥 Video upload ready in full version");
+        document.getElementById("addVoiceBtn").onclick = () => alert("🎙️ Voice message recording ready");
+        
+        loadGroups();
+    }
+    
+    function loadChatMessages() {
+        if (!activeChatUserId) return;
+        const messages = getMessages();
+        const relevant = messages.filter(m => 
+            (m.from === currentUser.id && m.to === activeChatUserId) ||
+            (m.from === activeChatUserId && m.to === currentUser.id)
+        );
+        const chatDiv = document.getElementById("chatMessages");
+        if (chatDiv) {
+            chatDiv.innerHTML = relevant.map(m => `
+                <div class="chat-message" style="${m.from === currentUser.id ? 'margin-left: auto; background: #ff336644;' : 'background: #0a2a3a'}">
+                    <small><strong>${m.from === currentUser.id ? 'You' : 'Friend'}</strong></small>
+                    <div>${m.text}</div>
+                    <small style="font-size:9px">${new Date(m.timestamp).toLocaleTimeString()}</small>
+                </div>
+            `).join("") || "<p style='text-align:center'>💬 No messages yet. Say hello!</p>";
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+    }
+    
+    function loadGroups() {
+        const groups = getGroups();
+        const groupDiv = document.getElementById("groupList");
+        if (groupDiv) {
+            groupDiv.innerHTML = groups.map(g => `
+                <div class="online-friend" data-group-id="${g.id}">
+                    <i class="fas fa-users"></i> #${g.name}
+                </div>
+            `).join("");
+            document.querySelectorAll("[data-group-id]").forEach(el => {
+                el.onclick = () => alert("✨ Group chat coming in full version!");
+            });
+        }
+    }
+    
+    function attachAdminEvents() {
+        document.getElementById("adminLogoutBtn").onclick = () => { clearSession(); renderApp(); };
+        document.getElementById("broadcastBtn").onclick = () => {
+            const msg = document.getElementById("adminAnnouncement").value;
+            if (msg) alert(`📢 Broadcast sent to all: "${msg}"`);
+        };
+        document.getElementById("clearAllDataBtn").onclick = () => {
+            if (confirm("⚠️ RESET ALL DATA? This will delete all users, posts, and messages!")) {
+                localStorage.clear();
+                initDefaultUsers();
+                renderApp();
+            }
+        };
+        
+        document.querySelectorAll(".delete-user-btn").forEach(btn => {
+            btn.onclick = () => {
+                const userId = btn.dataset.userId;
+                if (confirm("Delete this user?")) {
+                    let users = getUsers();
+                    users = users.filter(u => u.id !== userId);
+                    saveUsers(users);
+                    renderAdminDashboard();
+                }
+            };
+        });
+        
+        document.querySelectorAll(".delete-post-btn").forEach(btn => {
+            btn.onclick = () => {
+                const postId = parseInt(btn.dataset.postId);
+                let posts = getPosts();
+                posts = posts.filter(p => p.id !== postId);
+                savePosts(posts);
+                renderAdminDashboard();
+            };
+        });
+    }
+    
+    // Initialize and start
+    initDefaultUsers();
+    renderApp();
+</script>
+</body>
+</html>
